@@ -1,1 +1,399 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DearLibrary ♡</title>
+<style>
+:root {
+  --pink:#c47b91;
+  --light:#faedf1;
+  --cream:#fffaf5;
+  --ink:#57434b;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:Georgia,serif;
+}
+header {
+  text-align:center;
+  padding:38px 15px 28px;
+  background:var(--light);
+}
+header h1 {
+  color:var(--pink);
+  font-size:38px;
+  margin:8px;
+}
+header p {font-style:italic;}
+nav {
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:15px;
+}
+button {
+  border:0;
+  border-radius:20px;
+  padding:11px 17px;
+  cursor:pointer;
+  background:#f1dce4;
+  color:#795263;
+  font-size:14px;
+}
+button.active,button.primary {
+  background:var(--pink);
+  color:white;
+}
+main {
+  max-width:850px;
+  margin:auto;
+  padding:15px;
+}
+h2 {color:var(--pink);}
+.panel {
+  background:white;
+  border:1px solid #f0dfe5;
+  border-radius:17px;
+  padding:20px;
+  margin:14px 0;
+}
+input,textarea,select {
+  display:block;
+  width:100%;
+  padding:12px;
+  border:1px solid #e9d5dd;
+  border-radius:10px;
+  margin:8px 0 15px;
+  font:inherit;
+  background:#fffdfc;
+  color:var(--ink);
+}
+textarea {min-height:180px;resize:vertical;}
+label {font-size:14px;}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  gap:14px;
+}
+.book {
+  background:#fff7fa;
+  border:1px solid #efdce4;
+  padding:17px;
+  border-radius:15px;
+  overflow-wrap:anywhere;
+}
+.bookcover {
+  height:105px;
+  border-radius:10px;
+  background:linear-gradient(135deg,#f4d9e3,#eee1ef);
+  display:grid;
+  place-items:center;
+  font-size:38px;
+  margin-bottom:12px;
+}
+.small {font-size:13px;color:#967d87;}
+.hidden {display:none!important;}
+.chapter {
+  border-top:1px solid #f0dfe5;
+  padding:12px 0;
+}
+footer {
+  text-align:center;
+  padding:30px;
+  color:#a58a95;
+  font-size:13px;
+}
+a {color:var(--pink);}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:32px">🌷📚</div>
+  <h1>DearLibrary ♡</h1>
+  <p>Your stories. Your memories. Your little world.</p>
+</header>
+
+<nav>
+  <button class="active" data-page="library">♡ My Library</button>
+  <button data-page="add">＋ Add Story</button>
+  <button data-page="reader">Reading Room</button>
+</nav>
+
+<main>
+<section id="library">
+  <div class="panel">
+    <h2>Welcome, book lover ♡</h2>
+    <p class="small">A little corner of the internet for all the stories you love.</p>
+    <input id="search" placeholder="Search your bookshelf...">
+    <div class="small" id="stats">0 stories in your library</div>
+  </div>
+  <div class="grid" id="books"></div>
+  <div class="panel" id="empty">
+    <h2>Your bookshelf is waiting 🌸</h2>
+    <p>Add your first story to begin.</p>
+    <button class="primary" onclick="showPage('add')">Add my first story</button>
+  </div>
+</section>
+
+<section id="add" class="hidden">
+  <div class="panel">
+    <h2>Add a new story ♡</h2>
+    <form id="addForm">
+      <label>Story title</label>
+      <input id="title" required placeholder="Story name">
+      <label>Author</label>
+      <input id="author" placeholder="Author name">
+      <label>Genre</label>
+      <input id="genre" placeholder="Romance, GL, fantasy...">
+      <label>Original story link</label>
+      <input id="url" type="url" placeholder="https://...">
+      <button class="primary" type="submit">Save to my library ♡</button>
+    </form>
+  </div>
+</section>
+
+<section id="reader" class="hidden">
+  <div class="panel">
+    <h2>My Reading Room 📖</h2>
+    <label>Select a story</label>
+    <select id="storySelect">
+      <option value="">Choose a story</option>
+    </select>
+    <label>Chapter title</label>
+    <input id="chapterTitle" placeholder="Chapter 1">
+    <label>Paste your own or authorized story text</label>
+    <textarea id="chapterText" placeholder="Once upon a time..."></textarea>
+    <button class="primary" id="saveChapter">Save Chapter</button>
+    <button id="importFile">Import TXT</button>
+    <input type="file" id="fileInput" accept=".txt,text/plain" class="hidden">
+  </div>
+  <div class="panel">
+    <h2>Saved Chapters</h2>
+    <div id="chapters"></div>
+    <button id="downloadText">Download TXT</button>
+    <button id="print">Print / Save PDF</button>
+  </div>
+</section>
+</main>
+
+<footer>
+  Made with love ♡ DearLibrary
+</footer>
+
+<script>
+let stories=[];
+try {
+  stories=JSON.parse(localStorage.getItem('dearlibrary')||'[]');
+  if(!Array.isArray(stories)) stories=[];
+} catch(e) { stories=[]; }
+
+let currentChapter=null;
+
+function persist(){
+  try {
+    localStorage.setItem('dearlibrary',JSON.stringify(stories));
+    return true;
+  } catch(e) {
+    alert('Storage is full. Please export your stories and remove some old content.');
+    return false;
+  }
+}
+
+function showPage(name){
+  ['library','add','reader'].forEach(p=>{
+    document.getElementById(p).classList.toggle('hidden',p!==name);
+  });
+  document.querySelectorAll('nav button').forEach(b=>{
+    b.classList.toggle('active',b.dataset.page===name);
+  });
+  if(name==='reader') renderChapters();
+}
+
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>showPage(b.dataset.page);
+});
+
+function render(){
+  let query=document.getElementById('search').value.toLowerCase();
+  let filtered=stories.filter(s=>
+    (s.title+' '+s.author+' '+s.genre).toLowerCase().includes(query)
+  );
+  document.getElementById('stats').textContent=
+    stories.length+' stories in your library';
+  document.getElementById('empty').classList.toggle('hidden',stories.length>0);
+  document.getElementById('books').innerHTML='';
+  filtered.forEach(s=>{
+    let card=document.createElement('article');
+    card.className='book';
+    let cover=document.createElement('div');
+    cover.className='bookcover';
+    cover.textContent='📖';
+    let h=document.createElement('h3');
+    h.textContent=s.title;
+    let info=document.createElement('p');
+    info.className='small';
+    info.textContent=(s.author||'Unknown author')+' · '+s.chapters.length+' chapters';
+    let open=document.createElement('button');
+    open.textContent='Read story';
+    open.onclick=()=>{
+      document.getElementById('storySelect').value=s.id;
+      showPage('reader');
+    };
+    let del=document.createElement('button');
+    del.textContent='Remove';
+    del.style.marginLeft='5px';
+    del.onclick=()=>{
+      if(confirm('Remove this story?')){
+        stories=stories.filter(x=>x.id!==s.id);
+        persist();render();
+      }
+    };
+    card.append(cover,h,info,open,del);
+    if(s.url){
+      let a=document.createElement('a');
+      a.href=s.url;
+      a.target='_blank';
+      a.rel='noopener noreferrer';
+      a.textContent='Original story ↗';
+      a.style.display='block';
+      a.style.marginTop='12px';
+      card.append(a);
+    }
+    document.getElementById('books').append(card);
+  });
+  let select=document.getElementById('storySelect');
+  let old=select.value;
+  select.innerHTML='<option value="">Choose a story</option>';
+  stories.forEach(s=>{
+    let o=document.createElement('option');
+    o.value=s.id;o.textContent=s.title;
+    select.append(o);
+  });
+  if(stories.some(s=>s.id===old))select.value=old;
+}
+
+document.getElementById('addForm').onsubmit=e=>{
+  e.preventDefault();
+  stories.push({
+    id:crypto.randomUUID(),
+    title:document.getElementById('title').value.trim(),
+    author:document.getElementById('author').value.trim(),
+    genre:document.getElementById('genre').value.trim(),
+    url:document.getElementById('url').value.trim(),
+    chapters:[]
+  });
+  if(persist()){
+    e.target.reset();render();showPage('library');
+  }
+};
+
+document.getElementById('search').oninput=render;
+
+function selected(){
+  return stories.find(s=>s.id===document.getElementById('storySelect').value);
+}
+
+document.getElementById('saveChapter').onclick=()=>{
+  let s=selected();
+  let title=document.getElementById('chapterTitle').value.trim();
+  let text=document.getElementById('chapterText').value;
+  if(!s)return alert('Choose a story first.');
+  if(!title||!text.trim())return alert('Enter the chapter title and text.');
+  s.chapters.push({title,text,bookmark:false});
+  if(persist()){
+    document.getElementById('chapterTitle').value='';
+    document.getElementById('chapterText').value='';
+    renderChapters();render();
+  }
+};
+
+function renderChapters(){
+  let s=selected();
+  let area=document.getElementById('chapters');
+  area.innerHTML='';
+  if(!s){area.textContent='Choose a story to see chapters.';return;}
+  s.chapters.forEach((c,i)=>{
+    let div=document.createElement('div');
+    div.className='chapter';
+    let h=document.createElement('h3');
+    h.textContent=c.title;
+    let read=document.createElement('button');
+    read.textContent='Open';
+    read.onclick=()=>{
+      let p=div.querySelector('p');
+      p.classList.toggle('hidden');
+      p.textContent=c.text;
+    };
+    let bookmark=document.createElement('button');
+    bookmark.textContent=c.bookmark?'★ Bookmarked':'☆ Bookmark';
+    bookmark.onclick=()=>{
+      c.bookmark=!c.bookmark;
+      persist();renderChapters();
+    };
+    div.append(h,read,bookmark);
+    let p=document.createElement('p');
+    p.className='hidden';
+    p.style.whiteSpace='pre-wrap';
+    p.style.lineHeight='1.8';
+    div.append(p);
+    area.append(div);
+  });
+}
+
+function storyText(s){
+  return s.title+'\nBy '+s.author+'\n\n'+s.chapters.map(c=>
+    c.title+'\n\n'+c.text
+  ).join('\n\n----------------\n\n');
+}
+
+document.getElementById('downloadText').onclick=()=>{
+  let s=selected();
+  if(!s)return alert('Choose a story first.');
+  let blob=new Blob([storyText(s)],{type:'text/plain;charset=utf-8'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=s.title+'.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+document.getElementById('print').onclick=()=>{
+  let s=selected();
+  if(!s)return alert('Choose a story first.');
+  let w=window.open('','_blank');
+  if(!w)return alert('Allow pop-ups to print.');
+  let content=storyText(s);
+  let pre=w.document.createElement('pre');
+  pre.style.cssText='white-space:pre-wrap;font:16px Georgia;line-height:1.8;max-width:700px;margin:40px auto';
+  pre.textContent=content;
+  w.document.body.append(pre);
+  w.document.title=s.title;
+  w.print();
+};
+
+document.getElementById('importFile').onclick=()=>{
+  document.getElementById('fileInput').click();
+};
+
+document.getElementById('fileInput').onchange=async e=>{
+  let file=e.target.files[0];
+  if(!file)return;
+  let text=await file.text();
+  document.getElementById('chapterText').value=text;
+  if(!document.getElementById('chapterTitle').value){
+    document.getElementById('chapterTitle').value=file.name.replace(/\.txt$/i,'');
+  }
+  e.target.value='';
+};
+
+render();
+</script>
+</body>
+</html>
